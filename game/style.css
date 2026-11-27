@@ -1,0 +1,59 @@
+/* Layout sheet (final) */
+:root {
+  --ink: #3a2114;
+  --cream: #f7e8c8;
+  --amber: #e07b2a;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: #2a160e;
+  color: var(--cream);
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  overflow: hidden;
+}
+
+#stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background:
+    radial-gradient(circle at 50% 35%, #5a3220 0%, #2a160e 70%);
+}
+
+#game {
+  display: block;
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: auto;
+  aspect-ratio: 16 / 9;
+  image-rendering: auto;
+  border: 3px solid #6b3d20;
+  border-radius: 10px;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+  touch-action: none;
+  cursor: pointer;
+}
+
+#hint {
+  margin: 0;
+  font-size: clamp(10px, 1.6vw, 14px);
+  letter-spacing: 0.06em;
+  color: #d9b98a;
+  text-align: center;
+  opacity: 0.85;
+}
+
+@media (max-width: 700px) {
+  #stage { justify-content: flex-start; padding-top: 4vh; }
+  #game { border-width: 2px; border-radius: 6px; }
+  #hint { padding: 0 8px; line-height: 1.4; }
+}
