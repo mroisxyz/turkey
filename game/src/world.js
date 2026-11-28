@@ -39,6 +39,28 @@ function makeCover(type, x, rng) {
   };
 }
 
+// Every third kernel sits above an obstacle; the rest use the safe gaps.
+function makeCorn(obstacles) {
+  const kernels = [];
+  const gaps = [];
+  for (let i = 0; i < obstacles.length - 1; i++) {
+    const a = obstacles[i];
+    const b = obstacles[i + 1];
+    const left = a.x + a.w;
+    if (b.x - left > 140) gaps.push((left + b.x) / 2);
+  }
+  for (let i = 0; i < 26; i++) {
+    if (i % 3 === 1 && obstacles.length) {
+      const o = obstacles[(i * 5 + 1) % obstacles.length];
+      kernels.push({ x: o.x + o.w / 2, y: GROUND_Y - o.h - 12, taken: false, risky: true });
+    } else {
+      const x = gaps.length ? gaps[i % gaps.length] : 800 + i * 300;
+      kernels.push({ x, y: GROUND_Y - 14, taken: false, risky: false });
+    }
+  }
+  return kernels;
+}
+
 export function generateWorld(rng) {
   const obstacles = [];
   const cover = [];
@@ -57,7 +79,7 @@ export function generateWorld(rng) {
     const stage = stageForX(cx);
     const types = stage === 2 ? ['cabinet', 'cabinet', 'barrel']
       : stage === 1 ? ['haystack', 'barrel', 'haystack']
-      : ['haystack', 'barrel'];
+        : ['haystack', 'barrel'];
     cover.push(makeCover(rngPick(rng, types), cx, rng));
     cx += rngRange(rng, 560, 820);
   }
@@ -76,7 +98,9 @@ export function generateWorld(rng) {
     dx += rngRange(rng, 150, 230);
   }
 
-  return { obstacles, cover, decor, groundY: GROUND_Y };
+  // Corn travels with the world so every reset produces the same kernels.
+  const corn = makeCorn(obstacles);
+  return { obstacles, cover, decor, corn, groundY: GROUND_Y };
 }
 
 export function knifeDrop(obstacle, time) {

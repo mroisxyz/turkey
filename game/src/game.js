@@ -1,6 +1,7 @@
 // State machine and orchestration for the game.
 import {
   WIDTH, HEIGHT, DT, GROUND_Y, PHYSICS, STAGES, EXIT_X, BUTTONS, COLORS,
+  CORN_VALUE, CORN_LIFE_EVERY,
 } from './config.js';
 import { makeRng } from './random.js';
 import { createInput } from './input.js';
@@ -114,7 +115,6 @@ export class Game {
     }
   }
 
-// A hit can never reduce lives below zero; three hearts are the floor.
   applyHit(text, byFarmer) {
     const t = this.turkey;
     const f = this.farmer;
@@ -133,6 +133,8 @@ export class Game {
       f.alert = 0;
       f.lostTimer = 0;
       f.search = 0;
+      f.lunge = 0;
+      f.telegraph = 0;
     } else {
       t.x -= 48;
     }
@@ -179,7 +181,35 @@ export class Game {
       if (step !== this.lastStep) { this.lastStep = step; this.audio.step(); }
     }
 
+    // Kernels close to the turkey are single-use; every tenth restores a heart.
+    for (const c of this.world.corn || []) {
+      if (c.taken) continue;
+      if (Math.abs(c.x - t.x) < 34 && Math.abs(c.y - (t.y - 32)) < 46) {
+        c.taken = true;
+        t.corn += 1;
+        this.score += CORN_VALUE;
+        this.setMessage('+25 CORN', COLORS.gold, 0.6);
+        this.spawnBurst(c.x, c.y, 8, ['#ffd166', '#f2b134'], 90);
+        if (t.corn % CORN_LIFE_EVERY === 0) {
+          t.lives = Math.min(3, t.lives + 1);
+          this.setMessage('+1 LIFE!', COLORS.gold, 0.8);
+        }
+      }
+    }
+
+    // A lunge that ends without contact leaves the farmer briefly stunned.
+    const wasLunging = f.lunge > 0;
     updateFarmer(f, t, dt);
+    let hitByLunge = false;
+    if (f.lunge > 0 && Math.abs(f.x - t.x) < 60 && t.invuln <= 0) {
+      hitByLunge = true;
+      this.applyHit('THE FARMER LUNGED!', true);
+    }
+    if (wasLunging && f.lunge <= 0 && !hitByLunge && f.stunned <= 0) {
+      f.stunned = 1.2;
+      f.lungeCooldown = Math.max(f.lungeCooldown, 3);
+      this.setMessage('HE MISSED! RUN!', COLORS.gold, 0.8);
+    }
 
     const lit = isTurkeyLit(f, t, this.time);
     if (lit) {
@@ -228,7 +258,7 @@ export class Game {
         const wasInAir = prevX - t.x < 0 && t.y < GROUND_Y - 46;
         if (wasInAir && !t.hidden && Math.abs(t.x - (o.x + o.w)) < 150) {
           this.style += 1;
-          this.setMessage('NICE DODGE! +60', COLORS.gold, 0.6);
+          this.setMessage(`+60 NEAR MISS${this.style > 1 ? ' x' + this.style : ''}`, COLORS.gold, 0.7);
         }
       }
     }
@@ -240,7 +270,7 @@ export class Game {
     }
 
     this.distance = Math.max(this.distance, Math.floor(t.x / 40));
-    this.score = this.distance * 10 + this.style * 60;
+    this.score = this.distance * 10 + this.style * 60 + t.corn * CORN_VALUE;
 
     const gap = t.x - f.x;
     this.danger = f.alerted ? Math.max(0, Math.min(1, 1 - (gap - 40) / 300)) : 0;
@@ -306,7 +336,6 @@ export class Game {
   }
 }
 
-// Shot queries enable the full-viewport presentation rules on the body.
 function bootstrap() {
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');

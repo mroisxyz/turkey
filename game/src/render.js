@@ -612,6 +612,24 @@ function drawExit(ctx, game) {
   label(ctx, 'FREEDOM', ex, 150, 14, COLORS.cream, 'center', COLORS.ink);
 }
 
+// Kernels are drawn behind the characters and disappear once collected.
+function drawCorn(ctx, game, cam) {
+  for (const c of game.world.corn || []) {
+    if (c.taken) continue;
+    const x = c.x - cam;
+    if (x < -40 || x > WIDTH + 40) continue;
+    ellipse(ctx, x, c.y, 8, 12, '#ffd166');
+    ellipse(ctx, x - 2, c.y - 3, 3, 5, '#fff3b0');
+    ellipse(ctx, x + 7, c.y + 7, 8, 3, c.risky ? '#7d8a3c' : '#6f8f42', -0.5);
+  }
+}
+
+function drawCornIcon(ctx, x, y, scale) {
+  ellipse(ctx, x, y, 7 * scale, 11 * scale, '#ffd166');
+  ellipse(ctx, x - 1.5 * scale, y - 3 * scale, 2.5 * scale, 4 * scale, '#fff3b0');
+  ellipse(ctx, x + 6 * scale, y + 6 * scale, 6 * scale, 2.5 * scale, '#6f8f42', -0.5);
+}
+
 function drawForeground(ctx, stage, cam, time) {
   ctx.save();
   ctx.globalAlpha = stage === 1 ? 0.3 : 0.42;
@@ -669,6 +687,9 @@ function drawHud(ctx, game) {
   label(ctx, String(game.score).padStart(5, '0'), 44, 63, 27, COLORS.cream);
   label(ctx, 'DISTANCE', 330, 36, 14, COLORS.gold, 'center');
   label(ctx, `${game.distance} m`, 330, 63, 25, COLORS.cream, 'center');
+  // Corn count sits left of LIVES; STYLE sits right of the centre alert pill.
+  drawCornIcon(ctx, 452, 63, 0.6);
+  label(ctx, String(game.turkey.corn || 0), 468, 63, 18, COLORS.cream);
   label(ctx, 'LIVES', 510, 36, 14, COLORS.gold);
   for (let i = 0; i < 3; i++) drawHeart(ctx, 526 + i * 36, 61, 14, i < game.turkey.lives);
   label(ctx, 'STAGE', 855, 36, 14, COLORS.gold, 'center');
@@ -677,6 +698,7 @@ function drawHud(ctx, game) {
   label(ctx, 'TIME', 1096, 36, 14, COLORS.gold, 'center');
   label(ctx, `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`,
     1096, 63, 23, COLORS.cream, 'center');
+  if (game.style > 0) label(ctx, `STYLE x${game.style}`, 1096, 104, 14, COLORS.gold, 'center', COLORS.ink);
 
   if (game.farmer.alerted) {
     ctx.fillStyle = 'rgba(120,26,16,0.9)';
@@ -837,6 +859,7 @@ export function render(game, ctx) {
   game.world.cover.forEach((c) => drawCover(ctx, c, cam));
   game.world.obstacles.forEach((o) => drawObstacle(ctx, o, cam, time));
   drawExit(ctx, game);
+  drawCorn(ctx, game, cam);
 
   drawSpotlight(ctx, game, cam, time);
   drawFarmer(ctx, game.farmer, cam, time, game);

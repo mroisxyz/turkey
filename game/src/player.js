@@ -107,7 +107,9 @@ function drawTurkeyLegs(ctx, t, run, hidden) {
   });
 }
 
-function drawTurkeyHead(ctx, t, run, hidden, alert) {
+function drawTurkeyHead(ctx, t, run, hidden, alert, forward) {
+  ctx.save();
+  ctx.translate(forward || 0, 0);
   strokePath(ctx, [[10, -58], [16, -74], [24, -88]], '#7d3f22', 19);
   strokePath(ctx, [[10, -58], [16, -74], [24, -88]], '#9c5730', 14);
   oval(ctx, 27, -94, 18, 19, '#5e2d1a');
@@ -136,6 +138,7 @@ function drawTurkeyHead(ctx, t, run, hidden, alert) {
     strokePath(ctx, [[eyeX - 7, alert ? eyeY - 12 : eyeY - 10], [eyeX + 6, alert ? eyeY - 14 : eyeY - 11]],
       '#5e2d1a', alert ? 4 : 3);
   }
+  ctx.restore();
 }
 
 export function drawTurkey(ctx, t, cam, game) {
@@ -146,6 +149,9 @@ export function drawTurkey(ctx, t, cam, game) {
   const run = t.onGround && !t.hidden ? Math.sin(t.runPhase) : -0.4;
   const bob = t.onGround && !t.hidden ? Math.abs(Math.sin(t.runPhase * 2)) * 3.5 : 0;
   const alert = t.sprinting || (game && game.danger > 0.45);
+  const duck = Boolean(t.ducking);
+  // Ducking drops the body, folds the tail and pushes the head forward.
+  const bodyDrop = duck ? 22 : 0;
 
   shadow(ctx, x, GROUND_Y + 5, Math.max(16, 40 - air * 0.045), 9,
     Math.max(0.06, 0.28 - air / 1700));
@@ -159,9 +165,12 @@ export function drawTurkey(ctx, t, cam, game) {
   else ctx.rotate(t.sprinting ? 0.1 : 0.02);
   if (t.stun > 0) ctx.rotate(Math.sin(t.runPhase * 5) * 0.08);
 
-  drawTail(ctx, t, run, t.sprinting || !t.onGround ? 1.14 : 1);
+  const tailOpen = t.sprinting || !t.onGround ? (duck ? 0.45 : 1.14) : (duck ? 0.45 : 1);
+  drawTail(ctx, t, run, tailOpen);
   drawTurkeyLegs(ctx, t, run, t.hidden);
 
+  ctx.save();
+  ctx.translate(0, bodyDrop);
   oval(ctx, 0, -44, 37, 35, '#3d1b12');
   oval(ctx, 0, -46, 34, 32, '#8a4a2b');
   oval(ctx, -4, -45, 27, 27, '#a55e31');
@@ -171,7 +180,8 @@ export function drawTurkey(ctx, t, cam, game) {
   strokePath(ctx, [[-20, -33], [-6, -27], [10, -30]], '#6e341f', 2);
 
   drawWing(ctx, run, t.hidden);
-  drawTurkeyHead(ctx, t, run, t.hidden, alert);
+  drawTurkeyHead(ctx, t, run, t.hidden, alert, duck ? 10 : 0);
+  ctx.restore();
 
   if (t.sprinting && t.onGround && !t.hidden) {
     for (let i = 0; i < 4; i++) {
@@ -209,8 +219,9 @@ export function drawFarmer(ctx, f, cam, time, game) {
   shadow(ctx, x, GROUND_Y + 5, 38, 10, 0.3);
   ctx.save();
   ctx.translate(x, GROUND_Y);
-  if (reach) ctx.rotate(0.09);
-  ctx.translate(reach ? 6 : 0, 0);
+  if (reach) ctx.rotate(0.14);
+  ctx.translate(reach ? 10 : 0, 0);
+  if (reach) ctx.scale(1.06, 1.06);
 
   strokePath(ctx, [[-8, -36], [-12 + stride, -14], [-14 + stride, -5]], '#33465e', 13);
   strokePath(ctx, [[9, -36], [12 - stride, -14], [14 - stride, -5]], '#33465e', 13);
@@ -237,7 +248,7 @@ export function drawFarmer(ctx, f, cam, time, game) {
   strokePath(ctx, [[-22, -80], [-34 - stride * 0.4, -64]], '#b8461f', 12);
   oval(ctx, -35 - stride * 0.4, -62, 7, 7, '#e9b98a');
   strokePath(ctx, [[22, -80], [34, -68]], '#b8461f', 12);
-  const lanternX = 38 + (reach ? 14 : 0);
+  const lanternX = 38 + (reach ? 22 : 0);
   oval(ctx, lanternX, -66, 7, 7, '#e9b98a');
   drawLantern(ctx, lanternX + 4, -55 + Math.sin(f.step * 0.5) * 3, true, Math.sin(f.step) * 0.16);
 
@@ -272,4 +283,30 @@ export function drawFarmer(ctx, f, cam, time, game) {
   halo.addColorStop(1, 'rgba(255,214,120,0)');
   ctx.fillStyle = halo;
   ctx.fillRect(x - 6, GROUND_Y - 102, 100, 96);
+
+  // Telegraph, stretched lunge and stunned stars are drawn on the real farmer.
+  if (f.telegraph > 0) {
+    ctx.save();
+    ctx.font = 'bold 34px "Trebuchet MS", "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 5;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#5c1c12';
+    ctx.strokeText('!', x, GROUND_Y - 166);
+    ctx.fillStyle = '#e05a3c';
+    ctx.fillText('!', x, GROUND_Y - 166);
+    for (let i = 0; i < 6; i++) {
+      oval(ctx, x - 26 + i * 10, GROUND_Y - 5 - (i % 2) * 5, 7, 3, 'rgba(217,169,74,0.55)');
+    }
+    ctx.restore();
+  }
+  if (f.stunned > 0) {
+    for (let i = 0; i < 3; i++) {
+      const a = f.step * 0.4 + i * 2.1;
+      const sx = x + Math.cos(a) * 16;
+      const sy = GROUND_Y - 140 + Math.sin(a) * 6;
+      tri(ctx, [sx, sy - 5], [sx + 4, sy + 2], [sx - 4, sy + 2], '#ffe6a0');
+    }
+  }
 }

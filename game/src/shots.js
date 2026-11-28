@@ -50,7 +50,7 @@ function setupTitle(game) {
   game.cameraX = t.x - 420;
 }
 
-// Action presets use a small floating message; the centre banner stays empty.
+// Play shows a held telegraph and one collected kernel in the HUD.
 function setupPlay(game) {
   const t = game.turkey;
   const f = game.farmer;
@@ -64,12 +64,15 @@ function setupPlay(game) {
   t.stun = 0;
   t.runPhase = 1.4;
   t.sprinting = true;
+  t.corn = 1;
   f.x = 1100;
   f.alerted = true;
   f.alert = 1;
   f.lastSeen = 1240;
   f.lostTimer = 0;
   f.search = 0;
+  f.telegraph = 0.6;
+  f.lungeCooldown = 3;
   game.world.obstacles.push({ type: 'fence', x: 1330, w: 64, h: 56, phase: 0, passed: false, heat: 1 });
   game.world.obstacles.push({ type: 'haybale', x: 1480, w: 86, h: 66, phase: 0.4, passed: false, heat: 1 });
   game.distance = 31;
@@ -82,20 +85,23 @@ function setupPlay(game) {
   game.spawnBurst(t.x - 30, GROUND_Y - 4, 10, ['#e8c46a', '#d9a24e'], 90);
 }
 
-// The kitchen obstacle pair is oversized so both read clearly at 250px.
+// Kitchen stages the ducking turkey directly beneath the lowered knife.
 function setupKitchen(game) {
   const t = game.turkey;
   const f = game.farmer;
   game.state = 'playing';
   t.x = 7230;
-  t.y = GROUND_Y - 74;
-  t.vy = -300;
-  t.onGround = false;
+  t.y = GROUND_Y;
+  t.vy = 0;
+  t.onGround = true;
   t.hidden = false;
   t.invuln = 0;
   t.stun = 0;
   t.runPhase = 0.8;
-  t.sprinting = true;
+  t.sprinting = false;
+  t.ducking = true;
+  t.h = 34;
+  t.corn = 2;
   f.x = 7000;
   f.alerted = true;
   f.alert = 1;
@@ -103,7 +109,7 @@ function setupKitchen(game) {
   f.lostTimer = 0;
   f.search = 0;
   game.world.obstacles.push({ type: 'oven', x: 7360, w: 170, h: 124, phase: 1.2, passed: false, heat: 1.2 });
-  game.world.obstacles.push({ type: 'knife', x: 7520, w: 52, h: 95, phase: 1.6, passed: false, heat: 1 });
+  game.world.obstacles.push({ type: 'knife', x: 7270, w: 52, h: 95, phase: 1.6, passed: false, heat: 1 });
   game.distance = 180;
   game.score = 1980;
   game.style = 3;

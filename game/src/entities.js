@@ -1,5 +1,5 @@
 // Factories and physics helpers for entities.
-import { GROUND_Y, PHYSICS } from './config.js';
+import { GROUND_Y, PHYSICS, TURKEY_HEIGHT, DUCK_HEIGHT } from './config.js';
 
 export function createTurkey() {
   return {
@@ -7,13 +7,15 @@ export function createTurkey() {
     y: GROUND_Y,
     vy: 0,
     w: 54,
-    h: 64,
+    h: TURKEY_HEIGHT,
     onGround: true,
     hidden: false,
     invuln: 0,
     stun: 0,
     runPhase: 0,
     sprinting: false,
+    ducking: false,
+    corn: 0,
     lives: 3,
   };
 }
@@ -31,6 +33,9 @@ export function createFarmer() {
     sweep: 0,
     step: 0,
     lunge: 0,
+    telegraph: 0,
+    lungeCooldown: 0,
+    stunned: 0,
   };
 }
 
@@ -74,6 +79,11 @@ export function isTurkeyLit(f, t, time) {
 export function updateTurkey(t, input, dt, audio) {
   if (t.invuln > 0) t.invuln -= dt;
 
+  // Ducking only applies on the ground and swaps to the shorter hitbox.
+  const wantsDuck = input.isDown('ArrowDown') || input.isDown('KeyS');
+  t.ducking = wantsDuck && t.onGround && !t.hidden && t.stun <= 0;
+  t.h = t.ducking ? DUCK_HEIGHT : TURKEY_HEIGHT;
+
   if (t.stun > 0) {
     t.stun -= dt;
     t.vy += PHYSICS.gravity * dt;
@@ -93,12 +103,13 @@ export function updateTurkey(t, input, dt, audio) {
   const left = input.isDown('ArrowLeft') || input.isDown('KeyA');
   const jump = input.wasPressed('Space') || input.wasPressed('ArrowUp') || input.wasPressed('KeyW');
 
-  t.sprinting = right && !left;
+  t.sprinting = right && !left && !t.ducking;
   let speed = PHYSICS.runSpeed;
   if (right && !left) speed = PHYSICS.sprintSpeed;
   else if (left && !right) speed = PHYSICS.slowSpeed;
+  if (t.ducking) speed = PHYSICS.runSpeed * 0.55;
 
-  if (jump && t.onGround) {
+  if (jump && t.onGround && !t.ducking) {
     t.vy = -PHYSICS.jumpVelocity;
     t.onGround = false;
     audio.jump();
@@ -117,10 +128,30 @@ export function updateTurkey(t, input, dt, audio) {
   return speed;
 }
 
+// Telegram, lunge and stun each own their frame so the pose stays readable.
 export function updateFarmer(f, t, dt) {
+  if (f.stunned > 0) {
+    f.stunned = Math.max(0, f.stunned - dt);
+    return;
+  }
+  if (f.lunge > 0) {
+    f.lunge = Math.max(0, f.lunge - dt);
+    f.x += PHYSICS.lungeSpeed * dt;
+    return;
+  }
+  if (f.telegraph > 0) {
+    f.telegraph -= dt;
+    if (f.telegraph <= 0) {
+      f.telegraph = 0;
+      f.lunge = 0.35;
+      f.lungeCooldown = 3;
+    }
+    return;
+  }
+  if (f.lungeCooldown > 0) f.lungeCooldown -= dt;
+
   f.step += dt * 8;
   f.sweep += dt * 0.7;
-  if (f.lunge > 0) f.lunge -= dt;
 
   const gap = f.alerted ? PHYSICS.farmerAlertGap : PHYSICS.farmerGap;
   let target = t.x - gap;
@@ -134,4 +165,9 @@ export function updateFarmer(f, t, dt) {
   else if (f.x > target + 60) f.x = Math.max(target, f.x - speed * 0.55 * dt);
 
   f.y = GROUND_Y;
+
+  const chase = t.x - f.x;
+  if (f.alerted && chase > 0 && chase < 210 && f.lungeCooldown <= 0) {
+    f.telegraph = 0.8;
+  }
 }

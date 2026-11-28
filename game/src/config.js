@@ -4,6 +4,13 @@ export const HEIGHT = 720;
 export const GROUND_Y = 556;
 export const DT = 1 / 60;
 
+// Corn pays 25 points and restores a heart for every ten kernels collected.
+export const CORN_VALUE = 25;
+export const CORN_LIFE_EVERY = 10;
+export const TURKEY_HEIGHT = 64;
+export const DUCK_HEIGHT = 34;
+
+// Ducking halves the hitbox height; lunge speed is fixed and deterministic.
 export const PHYSICS = {
   gravity: 2200,
   jumpVelocity: 900,
@@ -20,6 +27,7 @@ export const PHYSICS = {
   alertFall: 0.5,
   searchTime: 2.5,
   spotlightRange: 380,
+  lungeSpeed: 760,
 };
 
 export const STAGES = [
