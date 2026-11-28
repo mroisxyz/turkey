@@ -5,7 +5,7 @@ import {
 import { stageForX, knifeDrop, obstacleKnifeBox } from './world.js';
 import { spotlightOrigin, spotlightAngle } from './entities.js';
 import { drawTurkey, drawFarmer } from './player.js';
-import { activeShot, composeShot } from './main.js';
+import { activeShot, composeShot } from './shots.js';
 
 function roundRect(ctx, x, y, w, h, r) {
   const rr = Math.min(r, w / 2, h / 2);
@@ -134,7 +134,7 @@ function drawFarmSoil(ctx, cam) {
 
 function drawBackground(ctx, stage, cam, time) {
   if (stage === 0) {
-    drawSky(ctx, '#49324c', '#b86a43', '#f2c07a');
+    drawSky(ctx, '#6a4a3c', '#b86a43', '#f2c07a');
     const sun = ctx.createRadialGradient(1040, 146, 18, 1040, 146, 190);
     sun.addColorStop(0, 'rgba(255,235,170,0.95)');
     sun.addColorStop(0.35, 'rgba(255,205,120,0.45)');
@@ -757,37 +757,32 @@ function drawButton(ctx, rect, text, accent) {
 
 function drawTitle(ctx, game) {
   ctx.save();
-  const veil = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-  veil.addColorStop(0, 'rgba(30,15,8,0.6)');
-  veil.addColorStop(0.5, 'rgba(30,15,8,0.28)');
-  veil.addColorStop(1, 'rgba(30,15,8,0.76)');
-  ctx.fillStyle = veil; ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  drawSky(ctx, '#6a4a3c', '#b86a43', '#f2c07a');
+  const soil = ctx.createLinearGradient(0, GROUND_Y, 0, HEIGHT);
+  soil.addColorStop(0, '#a9703a'); soil.addColorStop(1, '#6b4020');
+  ctx.fillStyle = soil; ctx.fillRect(0, GROUND_Y, WIDTH, HEIGHT - GROUND_Y);
+  ctx.fillStyle = '#c08a4a'; ctx.fillRect(0, GROUND_Y, WIDTH, 9);
 
-  ctx.fillStyle = 'rgba(0,0,0,0.35)'; roundRect(ctx, 306, 124, 680, 432, 24); ctx.fill();
-  const panel = ctx.createLinearGradient(0, 118, 0, 550);
-  panel.addColorStop(0, 'rgba(74,38,18,0.95)'); panel.addColorStop(1, 'rgba(38,18,10,0.95)');
-  ctx.fillStyle = panel; roundRect(ctx, 300, 118, 680, 432, 24); ctx.fill();
-  ctx.strokeStyle = COLORS.gold; ctx.lineWidth = 5; ctx.stroke();
-  ctx.strokeStyle = 'rgba(242,177,52,0.35)'; ctx.lineWidth = 2;
-  roundRect(ctx, 312, 130, 656, 408, 18); ctx.stroke();
-
-  label(ctx, 'TURKEY RUN', WIDTH / 2, 190, 82, COLORS.gold, 'center', '#4a2510');
-  label(ctx, 'ESCAPE THE THANKSGIVING FEAST', WIDTH / 2, 244, 21, COLORS.cream, 'center');
-  ctx.strokeStyle = 'rgba(242,177,52,0.6)'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(490, 266); ctx.lineTo(790, 266); ctx.stroke();
+  drawFarmer(ctx, game.farmer, game.cameraX, game.time, game);
+  drawTurkey(ctx, game.turkey, game.cameraX, game);
 
   ctx.save();
-  ctx.translate(WIDTH / 2 - 266, 274);
-  ctx.scale(1.55, 1.55);
-  drawTurkey(ctx, { x: 0, y: 118, vy: 0, onGround: true, hidden: false, invuln: 0,
-    stun: 0, runPhase: 0.7, sprinting: false }, 0, game);
+  ctx.translate(1024, GROUND_Y + 4);
+  ctx.scale(1.6, 1.6);
+  drawTurkey(ctx, { x: 0, y: 0, vy: 0, onGround: true, hidden: false, invuln: 0,
+    stun: 0, runPhase: 0.7, sprinting: true }, 0, { danger: 1 });
   ctx.restore();
-  drawFarmer(ctx, { x: 214, y: GROUND_Y, step: 0.6, alerted: false, search: 0,
-    lunge: 0, sweep: 0, alert: 0 }, WIDTH / 2 - 760, 0.6, game);
+
+  label(ctx, 'TURKEY RUN', WIDTH / 2, 104, 82, COLORS.gold, 'center', COLORS.ink);
+  label(ctx, 'ESCAPE THE THANKSGIVING FEAST', WIDTH / 2, 162, 21, COLORS.cream, 'center', 'rgba(58,33,20,0.55)');
+  ctx.strokeStyle = 'rgba(242,177,52,0.75)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(452, 190); ctx.lineTo(828, 190); ctx.stroke();
 
   drawButton(ctx, BUTTONS.start, 'START RUN');
-  label(ctx, 'Arrows / WASD · Space jump · H hide · R restart', WIDTH / 2, 520, 16, '#e9cf9e', 'center');
-  label(ctx, 'Farmyard  →  Barn  →  Kitchen  →  Window', WIDTH / 2, 118, 15, '#e9cf9e', 'center');
+  ctx.fillStyle = 'rgba(28,14,8,0.72)';
+  roundRect(ctx, 540, 538, 200, 30, 15); ctx.fill();
+  ctx.strokeStyle = 'rgba(242,177,52,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+  label(ctx, '3 STAGES · 3 LIVES', 640, 553, 14, COLORS.gold, 'center');
   ctx.restore();
 }
 

@@ -14,6 +14,7 @@ export function createTurkey() {
     stun: 0,
     runPhase: 0,
     sprinting: false,
+    lives: 3,
   };
 }
 

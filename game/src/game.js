@@ -48,6 +48,8 @@ export class Game {
     this.danger = 0;
     this.particles = [];
     this.hideCover = null;
+    this.__freeze = false;
+    this.__visualShot = null;
   }
 
   start() {
@@ -112,10 +114,11 @@ export class Game {
     }
   }
 
+// A hit can never reduce lives below zero; three hearts are the floor.
   applyHit(text, byFarmer) {
     const t = this.turkey;
     const f = this.farmer;
-    t.lives -= 1;
+    t.lives = Math.max(0, t.lives - 1);
     t.invuln = PHYSICS.invulnTime;
     t.stun = PHYSICS.stunTime;
     this.audio.hit();
@@ -267,6 +270,12 @@ export class Game {
   }
 
   update(dt) {
+    if (this.__freeze) {
+      this.updateParticles(dt);
+      if (this.bannerTimer > 0) this.bannerTimer -= dt;
+      if (this.msgTimer > 0) this.msgTimer -= dt;
+      return;
+    }
     this.handleClicks();
     const inp = this.input;
 
@@ -297,12 +306,14 @@ export class Game {
   }
 }
 
+// Shot queries enable the full-viewport presentation rules on the body.
 function bootstrap() {
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const params = new URLSearchParams(window.location.search);
   const seed = parseInt(params.get('seed') || '1', 10) || 1;
   const shot = params.get('shot');
+  document.body.classList.toggle('shot', Boolean(shot));
 
   const game = new Game(canvas, ctx);
   game.reset(seed);

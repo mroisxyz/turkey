@@ -1,5 +1,4 @@
 // Shared configuration constants for Turkey Run.
-// hello batch orders slot — authored deterministic bundle notes.
 export const WIDTH = 1280;
 export const HEIGHT = 720;
 export const GROUND_Y = 556;

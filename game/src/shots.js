@@ -1,5 +1,22 @@
-// Screenshot preset builder using fixed state.
-import { GROUND_Y, PHYSICS, EXIT_X } from './config.js';
+// Screenshot preset builder using fixed state; every frame is deterministic.
+import { GROUND_Y, EXIT_X } from './config.js';
+
+export const SHOT_PRESETS = ['title', 'play', 'kitchen', 'escape', 'caught'];
+
+// Each preset owns a fixed clock value; the freeze restores it after staging.
+const SHOT_TIME = {
+  title: 0.6,
+  play: 12.4,
+  kitchen: 34.8,
+  escape: 76.2,
+  caught: 48.6,
+};
+
+export function activeShot() {
+  if (typeof window === 'undefined' || !window.location) return null;
+  const name = new URLSearchParams(window.location.search).get('shot');
+  return SHOT_PRESETS.indexOf(name) >= 0 ? name : null;
+}
 
 function clearFeedback(game) {
   game.bannerTimer = 0;
@@ -8,54 +25,92 @@ function clearFeedback(game) {
   game.hideCover = null;
 }
 
+function setupTitle(game) {
+  const t = game.turkey;
+  const f = game.farmer;
+  game.state = 'title';
+  t.x = 300;
+  t.y = GROUND_Y;
+  t.vy = 0;
+  t.onGround = true;
+  t.hidden = false;
+  t.invuln = 0;
+  t.stun = 0;
+  t.sprinting = false;
+  t.runPhase = 0.7;
+  f.x = 60;
+  f.alerted = false;
+  f.alert = 0;
+  f.lostTimer = 0;
+  f.search = 0;
+  game.stageIndex = 0;
+  game.distance = 0;
+  game.score = 0;
+  game.style = 0;
+  game.cameraX = t.x - 420;
+}
+
+// Action presets use a small floating message; the centre banner stays empty.
 function setupPlay(game) {
   const t = game.turkey;
   const f = game.farmer;
+  game.state = 'playing';
   t.x = 1240;
   t.y = GROUND_Y - 96;
   t.vy = -380;
   t.onGround = false;
+  t.hidden = false;
+  t.invuln = 0;
+  t.stun = 0;
   t.runPhase = 1.4;
   t.sprinting = true;
-  f.x = 1010;
+  f.x = 1100;
   f.alerted = true;
   f.alert = 1;
   f.lastSeen = 1240;
   f.lostTimer = 0;
   f.search = 0;
-  game.world.obstacles.push({ type: 'fence', x: 1370, w: 64, h: 56, phase: 0, passed: false, heat: 1 });
+  game.world.obstacles.push({ type: 'fence', x: 1330, w: 64, h: 56, phase: 0, passed: false, heat: 1 });
+  game.world.obstacles.push({ type: 'haybale', x: 1480, w: 86, h: 66, phase: 0.4, passed: false, heat: 1 });
   game.distance = 31;
   game.score = 430;
   game.style = 2;
   game.stageIndex = 0;
   game.danger = 0.42;
   game.cameraX = t.x - 420;
+  game.setMessage('JUMP THE FENCE!', '#ffd166', 1.0);
   game.spawnBurst(t.x - 30, GROUND_Y - 4, 10, ['#e8c46a', '#d9a24e'], 90);
 }
 
+// The kitchen obstacle pair is oversized so both read clearly at 250px.
 function setupKitchen(game) {
   const t = game.turkey;
   const f = game.farmer;
+  game.state = 'playing';
   t.x = 7230;
   t.y = GROUND_Y - 74;
   t.vy = -300;
   t.onGround = false;
+  t.hidden = false;
+  t.invuln = 0;
+  t.stun = 0;
   t.runPhase = 0.8;
   t.sprinting = true;
-  f.x = 6900;
+  f.x = 7000;
   f.alerted = true;
   f.alert = 1;
   f.lastSeen = 7230;
   f.lostTimer = 0;
   f.search = 0;
-  game.world.obstacles.push({ type: 'oven', x: 7400, w: 122, h: 98, phase: 1.2, passed: false, heat: 1.2 });
-  game.world.obstacles.push({ type: 'knife', x: 7580, w: 36, h: 70, phase: 1.6, passed: false, heat: 1 });
+  game.world.obstacles.push({ type: 'oven', x: 7360, w: 170, h: 124, phase: 1.2, passed: false, heat: 1.2 });
+  game.world.obstacles.push({ type: 'knife', x: 7520, w: 52, h: 95, phase: 1.6, passed: false, heat: 1 });
   game.distance = 180;
   game.score = 1980;
   game.style = 3;
   game.stageIndex = 2;
   game.danger = 0.5;
   game.cameraX = t.x - 420;
+  game.setMessage('DUCK THE KNIFE!', '#ffd166', 1.0);
   game.spawnBurst(t.x - 28, GROUND_Y - 6, 8, ['#d8cfbd', '#b9b0a0'], 70);
 }
 
@@ -67,9 +122,11 @@ function setupEscape(game) {
   t.y = GROUND_Y;
   t.vy = 0;
   t.onGround = true;
+  t.hidden = false;
+  t.invuln = 0;
+  t.stun = 0;
   t.runPhase = 0;
   t.sprinting = false;
-  t.hidden = false;
   f.x = EXIT_X - 620;
   f.alerted = false;
   f.alert = 0;
@@ -79,7 +136,9 @@ function setupEscape(game) {
   game.score = 2870;
   game.style = 5;
   game.stageIndex = 2;
+  game.danger = 0;
   game.cameraX = t.x - 420;
+  game.setBanner('ESCAPED!', 'Through the window and into the sunset.', 3);
   const colors = ['#f2b134', '#e07b2a', '#a32d1c', '#f7e8c8', '#7d8a3c'];
   for (let i = 0; i < 56; i++) {
     game.particles.push({
@@ -96,23 +155,69 @@ function setupEscape(game) {
   }
 }
 
-export function applyShot(game, name) {
-  game.input.endFrame();
-  game.time = 0;
-  game.particles.length = 0;
-  clearFeedback(game);
-  game.state = 'playing';
+function setupCaught(game) {
+  const t = game.turkey;
+  const f = game.farmer;
+  game.state = 'caught';
+  t.x = 7230;
+  t.y = GROUND_Y;
+  t.vy = 0;
+  t.onGround = true;
+  t.hidden = false;
+  t.invuln = 0;
+  t.stun = 0;
+  t.runPhase = 0;
+  t.sprinting = false;
+  f.x = 7020;
+  f.alerted = true;
+  f.alert = 1;
+  f.lastSeen = 7230;
+  f.lostTimer = 0;
+  f.search = 0;
+  game.distance = 180;
+  game.score = 1980;
+  game.style = 3;
+  game.stageIndex = 2;
+  game.danger = 0;
+  game.cameraX = t.x - 420;
+  game.setBanner('CAUGHT!', 'The farmer got you. Dinner is served.', 3);
+  game.spawnBurst(t.x - 24, GROUND_Y - 40, 12,
+    ['#a32d1c', '#e05a3c', '#e07b2a', '#f2b134'], 150);
+}
 
-  if (name === 'title') {
-    game.state = 'title';
-    game.turkey.x = 300;
-    game.farmer.x = 60;
-    game.cameraX = game.turkey.x - 420;
-  } else if (name === 'play') {
-    setupPlay(game);
-  } else if (name === 'kitchen') {
-    setupKitchen(game);
-  } else if (name === 'escape') {
-    setupEscape(game);
+export function applyShot(game, name) {
+  if (!game || SHOT_PRESETS.indexOf(name) < 0) return game;
+  game.__visualShot = name;
+  if (!game.__baseUpdate) game.__baseUpdate = game.update;
+  else game.update = game.__baseUpdate;
+
+  game.input.endFrame();
+  clearFeedback(game);
+  game.particles.length = 0;
+  game.state = 'playing';
+  game.time = SHOT_TIME[name];
+
+  if (name === 'title') setupTitle(game);
+  else if (name === 'play') setupPlay(game);
+  else if (name === 'kitchen') setupKitchen(game);
+  else if (name === 'escape') setupEscape(game);
+  else if (name === 'caught') setupCaught(game);
+
+  if (name !== 'title') {
+    game.__freeze = true;
+    for (let i = 0; i < 24; i++) game.update(1 / 60);
+    game.update = () => {};
+    game.__freeze = false;
   }
+
+  if (name === 'play' || name === 'kitchen') game.bannerTimer = 0;
+  game.time = SHOT_TIME[name];
+  return game;
+}
+
+export function composeShot(game, shot) {
+  if (!game || SHOT_PRESETS.indexOf(shot) < 0) return game;
+  if (game.__visualShot === shot) return game;
+  game.__visualShot = shot;
+  return applyShot(game, shot);
 }
